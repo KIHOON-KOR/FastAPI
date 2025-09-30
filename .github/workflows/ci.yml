@@ -1,0 +1,72 @@
+name: CI
+
+on:
+#  workflow_dispatch: 내가 깃허브 페이지에서 직접 버튼을 눌러 실행하겠다
+  push: # push할때마다 실행하겠다
+
+
+
+jobs:
+  static-analysis: # mypy, black, ruff 등 정적 분석
+    runs-on: ubuntu-22.04 # 실제 프로덕션에서는 버전을 고정하는게 좋다
+    # 예기치 못하게 버전이 올라가는 것을 막기 위해
+    steps:
+      - name: Check out the codes # 가장 최신 브랜치/커밋을 가져옴
+        uses: actions/checkout@v2 # 공식 액션중 checkout를 사용하겠다
+
+      - name: Setup python environment
+        id: setup-python # 아이디를 가지고 특정한 스텝을 참조 가능
+        uses: actions/setup-python@v2
+        with:
+          python-version: "3.13"
+
+      - name: Install Poetry
+        run: | # 파이프라인(|) : 여러줄을 쓰고 싶을때 사용                  # 버전 고정
+          curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5 
+
+      - name: Register Poetry bin
+        run: echo "${HOME}/.poetry/bin" >> $GITHUB_PATH # 환경변수 path에 등록(암기)
+
+      - name: Install dependencies
+        run: poetry install --no-root
+
+      - name: Run Black
+        run: poetry run black . --check # --check : 블랙이 포메팅이 아닌 검사를 함
+
+      - name: Run Ruff
+        run: |
+          poetry run ruff check --select I
+          poetry run ruff check
+
+      - name: Run Mypy # mypy는 특정 옵션을 넣지않는 검사도구임
+        run: poetry run mypy .
+
+# 직렬로 하면 시간이 엄청걸리는데 병렬로 하면 시간단축
+test:
+  runs-on: ubuntu-22.04
+  steps:
+    - name: Check out the codes
+      uses: actions/checkout@v2
+
+    - name: Setup python environment
+      id: setup-python
+      uses: actions/setup-python@v2
+      with:
+        python-version: "3.13"
+
+    - name: Install Poetry
+      run: |
+        curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
+
+    - name: Register Poetry bin
+      run: echo "${HOME}/.poetry/bin" >> $GITHUB_PATH
+
+    - name: Install dependencies
+      run: poetry install --no-root
+      # run: poetry install --only main --no-root
+      # pytest를 사용하려면 테스트에 필요한 종속성이 필요한데 only main을 해버리면 종속성이 빠짐
+
+    - name: Run tests
+      run: |
+        poetry run coverage run -m pytest .
+        poetry run coverage report -m
