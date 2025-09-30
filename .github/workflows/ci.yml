@@ -42,31 +42,33 @@ jobs:
         run: poetry run mypy .
 
 # 직렬로 하면 시간이 엄청걸리는데 병렬로 하면 시간단축
-test:
-  runs-on: ubuntu-22.04
-  steps:
-    - name: Check out the codes
-      uses: actions/checkout@v2
 
-    - name: Setup python environment
-      id: setup-python
-      uses: actions/setup-python@v2
-      with:
-        python-version: "3.13"
 
-    - name: Install Poetry
-      run: |
-        curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Check out the codes
+        uses: actions/checkout@v2
 
-    - name: Register Poetry bin
-      run: echo "${HOME}/.poetry/bin" >> $GITHUB_PATH
+      - name: Setup python environment
+        id: setup-python
+        uses: actions/setup-python@v2
+        with:
+          python-version: "3.13"
 
-    - name: Install dependencies
-      run: poetry install --no-root
-      # run: poetry install --only main --no-root
-      # pytest를 사용하려면 테스트에 필요한 종속성이 필요한데 only main을 해버리면 종속성이 빠짐
+      - name: Install Poetry
+        run: |
+          curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
 
-    - name: Run tests
-      run: |
-        poetry run coverage run -m pytest .
-        poetry run coverage report -m
+      - name: Register Poetry bin
+        run: echo "${HOME}/.poetry/bin" >> $GITHUB_PATH
+
+      - name: Install dependencies
+        run: poetry install --no-root
+        # run: poetry install --only main --no-root
+        # pytest를 사용하려면 테스트에 필요한 종속성이 필요한데 only main을 해버리면 종속성이 빠짐
+
+      - name: Run tests
+        run: |
+          poetry run coverage run -m pytest .
+          poetry run coverage report -m
