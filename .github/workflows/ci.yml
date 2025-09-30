@@ -44,7 +44,7 @@ jobs:
 # 직렬로 하면 시간이 엄청걸리는데 병렬로 하면 시간단축
 
 
-  test:
+  test: # 이 상태가 병렬임
     runs-on: ubuntu-22.04
     steps:
       - name: Check out the codes
