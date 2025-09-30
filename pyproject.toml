@@ -15,6 +15,9 @@ uvicorn = "^0.37.0"
 black = "24.10.0"
 ruff = "0.8.2"
 mypy = "1.13.0"
+pytest = "8.3.4"
+coverage = "7.6.9"
+pytest-asyncio = "0.25.0"
 
 [build-system]
 requires = ["poetry-core"]
@@ -30,3 +33,13 @@ target-version = "py313" # python 3.13
 plugins = ["pydantic.mypy"]
 python_version = 3.13
 strict = true
+
+[tool.coverage.run]
+comit = ["*/test_*.py"]
+# * 의미 : 어디에 있던지 test_가 들어가고 py파일이면 제외해라
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+# asyncio함수를 인식하게 됨 원래는 ignore떳음
+asyncio_default_fixture_loop_scope = "session"
+# 모든 테스트에서 루프를 딱 하나 사용하겠다.
