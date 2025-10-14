@@ -13,7 +13,7 @@ poetry run ruff check --fix # linter을 수행해라
 echo "OK"
 
 echo "Starting mypy"
-poetry run mypy .
+poetry run dmypy run -- .
 echo "OK"
 
 echo "Starting pytest with coverage"
@@ -21,6 +21,7 @@ poetry run coverage run -m pytest
 poetry run coverage report -m
 poetry run coverage html
 echo "OK"
+
 
 echo "${COLOR_GREEN}All tests passed successfully!${COLOR_NC}"
 # 모든 테스트 끝나면 초록색으로 문자 나오기
