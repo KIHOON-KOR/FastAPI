@@ -10,7 +10,7 @@ class Env(StrEnum):  # Env(str,Enum)이랑 동일
 
 
 class Config(BaseSettings):
-    ENV: Env = Env.LOCAL
+    ENV: Env = Env.LOCAL  # Env.LOCAL 이 기본값
 
     MYSQL_HOST: str = "localhost"
     MYSQL_PORT: int = 3306
