@@ -1,30 +1,28 @@
 name: CI # 워크플로우 이름(Continuous Integration)
 
 on:
-  push: # 깃허브에 push할 때마다 실행하겠다
-# workflow_dispatch: 내가 깃허브 페이지에서 직접 버튼을 눌러 실행하겠다
+  push: # 깃허브에 push할 때마다 실행
+  # workflow_dispatch: # 깃허브 페이지에서 수동 실행할 수도 있음
 
 jobs:
-  static-analysis:                    # 정적 분석 작업 (코드 검사 위주)(mypy, black, ruff)
-    runs-on: ubuntu-22.04             # 가상환경 OS , (버전을 고정하는 것이 좋다.)
-                                      # 예기치 못하게 버전이 올라가는 것을 막기 위해
+  static-analysis: # 정적 분석 작업 (mypy, black, ruff)
+    runs-on: ubuntu-22.04 # 가상환경 OS (버전 고정 추천)
     steps:
-      - name: Check out the codes     # 가장 최신 브랜치/커밋을 가져옴
-        uses: actions/checkout@v2     # 깃허브 저장소 코드 가져오기
+      - name: Check out the codes # 최신 코드 가져오기
+        uses: actions/checkout@v2
 
       - name: Setup python environment
-        id: setup-python              # 아이디를 가지고 특정한 스텝을 참조 가능
+        id: setup-python
         uses: actions/setup-python@v2
         with:
           python-version: "3.13"
 
       - name: Install Poetry
-        run: | # 파이프라인(|) : 여러줄을 쓰고 싶을때 사용                  # 버전 고정
-          curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5 
+        run: |
+          curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
 
       - name: Register Poetry bin
         run: echo "${HOME}/.poetry/bin" >> $GITHUB_PATH
-        # poetry 실행파일을 PATH에 등록
 
       - name: Install dependencies
         run: poetry install --no-root
@@ -32,20 +30,27 @@ jobs:
 
       - name: Run Black
         run: poetry run black . --check
-        # 코드 스타일 검사 (자동 포맷은 안 하고 맞는지 확인만 함)
+        # 코드 스타일 검사
 
       - name: Run Ruff
         run: |
           poetry run ruff check --select I
           poetry run ruff check
-        # import 순서 검사 + 전체 코드 린트 검사
+        # import 순서 및 코드 린트 검사
 
-      - name: Run Mypy # mypy는 특정 옵션을 넣지않는 검사도구임
+      - name: Run Mypy
         run: poetry run mypy .
         # 타입 검사 (Python type hint 기반)
 
-  test: # 병렬
+  test:
     runs-on: ubuntu-22.04
+    env: # MySQL 환경 변수 설정
+      MYSQL_HOST: 127.0.0.1
+      MYSQL_PORT: 3306
+      MYSQL_USER: root
+      MYSQL_PASSWORD: 1234
+      MYSQL_DATABASE: when2meet_vod
+
     steps:
       - name: Check out the codes
         uses: actions/checkout@v2
@@ -65,12 +70,21 @@ jobs:
 
       - name: Install dependencies
         run: poetry install --no-root
-        # run: poetry install --only main --no-root
-        # pytest를 사용하려면 테스트에 필요한 종속성이 필요한데 only main을 해버리면 종속성이 빠짐
+
+      - name: Set timezone to KST
+        run: |
+          sudo rm /etc/localtime
+          sudo ln -s /usr/share/zoneinfo/Asia/Seoul /etc/localtime
+
+      - name: Start MySQL
+        run: |
+          sudo systemctl start mysql
+          sudo mysql -e "ALTER USER 'root'@'localhost' IDENTIFIED WITH mysql_native_password BY 'root';"
+          mysql -uroot -proot -e "ALTER USER '${{ env.MYSQL_USER }}'@'localhost' IDENTIFIED BY '${{ env.MYSQL_PASSWORD }}';"
+          mysql -uroot -p${{ env.MYSQL_PASSWORD }} -e "FLUSH PRIVILEGES;"
+          mysql -u${{ env.MYSQL_USER }} -p${{ env.MYSQL_PASSWORD }} -e "CREATE DATABASE IF NOT EXISTS ${{ env.MYSQL_DATABASE }};"
 
       - name: Run tests
         run: |
           poetry run coverage run -m pytest .
           poetry run coverage report -m
-        # pytest로 테스트 실행 + 커버리지 측정
-
